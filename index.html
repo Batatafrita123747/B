@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Joy Chat</title>
+<style>
+:root{--bg:#0d0d0d;--card:#1e1e1e;--tx:#f2f2f2}
+:root.claro{--bg:#fff;--card:#eee;--tx:#151515}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+main{max-width:430px;margin:auto;min-height:100dvh;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+button,input{font:inherit;color:var(--tx);background:var(--card);border:0;border-radius:22px;min-height:44px;padding:10px 14px}
+.red{background:#b71f28;color:#fff}.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0}
+#msgs{flex:1;display:flex;flex-direction:column;gap:10px}
+.m{padding:10px 14px;border-radius:18px;max-width:82%;background:var(--card);cursor:pointer;white-space:pre-wrap;text-align:left}
+.m.eu{align-self:flex-end;background:#8b1e24;color:#fff}.m.ia{align-self:flex-start}
+</style></head><body><main>
+<div class="row"><b class="grow">Joy Chat</b><span id="saldo"></span><button id="tema" aria-label="Trocar tema">◐</button></div>
+<div id="home" class="grow">
+<p><button class="red" id="free" style="width:100%">Free Joy: +100 (anúncio de teste)</button></p>
+<b>Continuar conversa</b>
+<p><button id="abrir" class="row" style="width:100%;text-align:left"><span class="red" style="width:48px;height:48px;border-radius:50%;display:grid;place-items:center">K</span><span class="grow">Kirara<br><small>Tá perdido ou veio me procurar?</small></span></button></p>
+</div>
+<div id="chat" class="grow" hidden style="display:flex;flex-direction:column;gap:10px">
+<div class="row"><button id="voltar">Voltar</button><b>Kirara</b></div>
+<div id="msgs"></div>
+<div id="ops" class="row" hidden style="flex-wrap:wrap"><button data-o="editar">Editar</button><button data-o="copiar">Copiar</button><button data-o="re">Reescrever</button><button data-o="del">Deletar</button></div>
+<button id="re" aria-label="Reescrever" style="align-self:flex-start">↻</button>
+<div id="mais" class="row" hidden><button id="persona">Persona</button><label class="m">🖼️ Foto<input type="file" accept="image/*" id="foto" hidden></label></div>
+<form id="f" class="row"><button type="button" id="plus" aria-label="Mais opções">＋</button><input id="in" class="grow" aria-label="Mensagem" placeholder="Mensagem"><button class="red">Enviar</button></form>
+<small id="aviso" aria-live="polite">Toque numa mensagem para ver as opções. Respostas de exemplo.</small>
+</div>
+</main><script>
+const $=i=>document.getElementById(i);
+const falas=["Hm. E por que eu deveria acreditar em você?","Tá, senta aí. Mas fala rápido.","O Kin-chan sabe que você tá aqui?","Você é insistente, hein. Continua."];
+let s={j:120,msgs:[{eu:0,t:"*Kirara levanta só os olhos do celular.*\nTá perdido ou veio me procurar?"}]},sel=-1,n=0;
+try{s=JSON.parse(localStorage.joychat)||s}catch(e){}
+function salvar(){try{localStorage.joychat=JSON.stringify(s)}catch(e){}}
+function desenhar(){$('saldo').textContent=s.j+' Joys';$('msgs').textContent='';s.msgs.forEach((m,i)=>{const b=document.createElement('button');b.className='m '+(m.eu?'eu':'ia');b.textContent=m.t;b.onclick=()=>{sel=i;$('ops').hidden=false};$('msgs').appendChild(b)});salvar()}
+function gastar(){if(s.j<20){$('aviso').textContent='Joys insuficientes. Volte e use o Free Joy.';return false}s.j-=20;return true}
+const fala=()=>falas[n++%falas.length];
+function reescrever(i){if(s.msgs[i]&&!s.msgs[i].eu&&gastar()){s.msgs[i].t=fala();desenhar()}}
+$('abrir').onclick=()=>{$('home').hidden=true;$('chat').hidden=false};
+$('voltar').onclick=()=>{$('home').hidden=false;$('chat').hidden=true};
+$('free').onclick=()=>{s.j+=100;desenhar()};
+$('tema').onclick=()=>document.documentElement.classList.toggle('claro');
+$('plus').onclick=()=>$('mais').hidden=!$('mais').hidden;
+$('persona').onclick=()=>{$('in').value='Minha persona: ';$('in').focus()};
+$('foto').onchange=()=>$('aviso').textContent='Foto escolhida. O envio entra junto com a IA.';
+$('re').onclick=()=>reescrever(s.msgs.map(m=>m.eu).lastIndexOf(0));
+$('f').onsubmit=e=>{e.preventDefault();const t=$('in').value.trim();if(!t||!gastar())return;s.msgs.push({eu:1,t},{eu:0,t:fala()});$('in').value='';desenhar()};
+$('ops').onclick=e=>{const o=e.target.dataset.o,m=s.msgs[sel];if(!o||!m)return;if(o=='copiar')navigator.clipboard?.writeText(m.t);if(o=='del')s.msgs.splice(sel,1);if(o=='editar'){const ed=document.createElement('input');ed.value=m.t;ed.className='m';ed.setAttribute('aria-label','Editar mensagem');$('msgs').children[sel].replaceWith(ed);ed.focus();ed.onchange=()=>{m.t=ed.value;desenhar()};$('ops').hidden=true;return}if(o=='re')reescrever(sel);$('ops').hidden=true;desenhar()};
+desenhar();
+</script></body></html>
